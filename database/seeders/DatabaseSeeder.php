@@ -107,5 +107,18 @@ class DatabaseSeeder extends Seeder
             'keterangan' => 'Sering terlambat di minggu kedua bulan ini, perlu perbaikan.',
             'periode' => $bulanIni,
         ]);
+        \App\Models\Setting::firstOrCreate(
+    ['key' => 'jam_masuk_batas'],
+    ['value' => '08:00', 'label' => 'Batas Jam Masuk (Tepat Waktu)']
+);
+\App\Models\Setting::firstOrCreate(
+    ['key' => 'jam_masuk_mulai'],
+    ['value' => '07:00', 'label' => 'Jam Mulai Absen Masuk']
+);
+\App\Models\Setting::firstOrCreate(
+    ['key' => 'jam_pulang'],
+    ['value' => '17:00', 'label' => 'Jam Pulang Normal']
+);
     }
+    
 }

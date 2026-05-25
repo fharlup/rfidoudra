@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Filament\Resources\EmployeeEvaluations;
 
 use App\Filament\Resources\EmployeeEvaluations\Pages\CreateEmployeeEvaluation;
@@ -17,8 +16,28 @@ use Filament\Tables\Table;
 class EmployeeEvaluationResource extends Resource
 {
     protected static ?string $model = EmployeeEvaluation::class;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    public static function getNavigationGroup(): ?string
+    {
+        return 'Penilaian Kinerja';
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return 'Semua Penilaian';
+    }
+
+    public static function getNavigationSort(): ?int
+    {
+        return 1;
+    }
+
+    // Sembunyikan dari sidebar — navigasi pakai item dinamis per kategori
+    public static function shouldRegisterNavigation(): bool
+    {
+        return true;
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -32,17 +51,15 @@ class EmployeeEvaluationResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-            //
-        ];
+        return [];
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => ListEmployeeEvaluations::route('/'),
+            'index'  => ListEmployeeEvaluations::route('/'),
             'create' => CreateEmployeeEvaluation::route('/create'),
-            'edit' => EditEmployeeEvaluation::route('/{record}/edit'),
+            'edit'   => EditEmployeeEvaluation::route('/{record}/edit'),
         ];
     }
 }

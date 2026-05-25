@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Filament\Resources\Employees;
 
 use App\Filament\Resources\Employees\Pages\CreateEmployee;
@@ -17,8 +16,22 @@ use Filament\Tables\Table;
 class EmployeeResource extends Resource
 {
     protected static ?string $model = Employee::class;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    public static function getNavigationGroup(): ?string
+    {
+        return 'Master Data';
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return 'Data Pegawai';
+    }
+
+    public static function getNavigationSort(): ?int
+    {
+        return 1;
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -32,17 +45,15 @@ class EmployeeResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-            //
-        ];
+        return [];
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => ListEmployees::route('/'),
+            'index'  => ListEmployees::route('/'),
             'create' => CreateEmployee::route('/create'),
-            'edit' => EditEmployee::route('/{record}/edit'),
+            'edit'   => EditEmployee::route('/{record}/edit'),
         ];
     }
 }

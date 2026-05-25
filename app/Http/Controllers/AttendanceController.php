@@ -1,31 +1,27 @@
 <?php
-
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Employee;
 use App\Models\Attendance;
+use App\Models\Setting;
 use Carbon\Carbon;
 
 class AttendanceController extends Controller
 {
-    // Fungsi untuk menampilkan halaman UI Kiosk (Frontend nanti)
     public function kiosk()
     {
-        return view('kiosk'); 
+        return view('kiosk');
     }
 
-    // Fungsi utama untuk memproses Tap RFID
     public function handleTap(Request $request)
     {
-        // 1. Validasi input
         $request->validate([
             'rfid_id' => 'required|string'
         ]);
 
         $rfid = $request->rfid_id;
 
-        // 2. Cari pegawai berdasarkan rfid_id
         $employee = Employee::where('rfid_id', $rfid)->first();
 
         if (!$employee) {
@@ -35,59 +31,60 @@ class AttendanceController extends Controller
             ], 404);
         }
 
-        // 3. Siapkan waktu saat ini
         $today = Carbon::today()->toDateString();
-        $now = Carbon::now()->toTimeString();
-        
-        // Aturan jam masuk (Misal batas telat adalah jam 08:00 pagi)
-        $batasMasuk = '08:00:00';
-        $statusMasuk = ($now > $batasMasuk) ? 'TERLAMBAT' : 'TEPAT WAKTU';
+        $now   = Carbon::now();
 
-        // 4. Cek apakah hari ini pegawai tersebut sudah absen
+        // ── Ambil jam dari Setting (pakai default kalau belum diset) ──
+        $jamBatas  = Setting::get('jam_masuk_batas', '08:00');  // batas tepat waktu
+        $jamPulang = Setting::get('jam_pulang', '17:00');       // jam pulang normal
+
+        $batasMasuk = Carbon::createFromFormat('H:i', $jamBatas);
+        $statusMasuk = $now->lte($batasMasuk) ? 'TEPAT WAKTU' : 'TERLAMBAT';
+
         $attendance = Attendance::where('employee_id', $employee->id)
                                 ->where('tanggal', $today)
                                 ->first();
 
-        // JIKA BELUM ABSEN SAMA SEKALI -> ABSEN MASUK
+        // BELUM ABSEN SAMA SEKALI → ABSEN MASUK
         if (!$attendance) {
             Attendance::create([
                 'employee_id' => $employee->id,
-                'tanggal' => $today,
-                'waktu_masuk' => $now,
-                'status' => $statusMasuk,
+                'tanggal'     => $today,
+                'waktu_masuk' => $now->toTimeString(),
+                'status'      => $statusMasuk,
             ]);
 
             return response()->json([
                 'success' => true,
-                'type' => 'masuk',
-                'data' => [
-                    'nama' => $employee->nama,
-                    'nip' => $employee->nip,
-                    'waktu' => $now,
-                    'status' => $statusMasuk
+                'type'    => 'masuk',
+                'data'    => [
+                    'nama'   => $employee->nama,
+                    'nip'    => $employee->nip,
+                    'waktu'  => $now->format('H:i:s'),
+                    'status' => $statusMasuk,
                 ]
             ]);
-        } 
-        
-        // JIKA SUDAH ABSEN MASUK TAPI BELUM ABSEN KELUAR -> ABSEN KELUAR
+        }
+
+        // SUDAH MASUK, BELUM KELUAR → ABSEN PULANG
         elseif (is_null($attendance->waktu_keluar)) {
             $attendance->update([
-                'waktu_keluar' => $now
+                'waktu_keluar' => $now->toTimeString()
             ]);
 
             return response()->json([
                 'success' => true,
-                'type' => 'keluar',
-                'data' => [
-                    'nama' => $employee->nama,
-                    'nip' => $employee->nip,
-                    'waktu' => $now,
-                    'status' => 'PULANG' // Hanya label untuk ditampilkan di layar
+                'type'    => 'keluar',
+                'data'    => [
+                    'nama'   => $employee->nama,
+                    'nip'    => $employee->nip,
+                    'waktu'  => $now->format('H:i:s'),
+                    'status' => 'PULANG',
                 ]
             ]);
-        } 
-        
-        // JIKA SUDAH ABSEN MASUK & KELUAR
+        }
+
+        // SUDAH MASUK & KELUAR
         else {
             return response()->json([
                 'success' => false,

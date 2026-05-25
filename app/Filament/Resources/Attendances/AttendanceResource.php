@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Filament\Resources\Attendances;
 
 use App\Filament\Resources\Attendances\Pages\CreateAttendance;
@@ -17,8 +16,23 @@ use Filament\Tables\Table;
 class AttendanceResource extends Resource
 {
     protected static ?string $model = Attendance::class;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendarDays;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    // ← Pakai method, bukan property
+    public static function getNavigationGroup(): ?string
+    {
+        return 'Absensi';
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return 'Kehadiran';
+    }
+
+    public static function getNavigationSort(): ?int
+    {
+        return 1;
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -32,17 +46,15 @@ class AttendanceResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-            //
-        ];
+        return [];
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => ListAttendances::route('/'),
+            'index'  => ListAttendances::route('/'),
             'create' => CreateAttendance::route('/create'),
-            'edit' => EditAttendance::route('/{record}/edit'),
+            'edit'   => EditAttendance::route('/{record}/edit'),
         ];
     }
 }

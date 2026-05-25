@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Filament\Resources\EvaluationCategories;
 
 use App\Filament\Resources\EvaluationCategories\Pages\CreateEvaluationCategory;
@@ -17,8 +16,22 @@ use Filament\Tables\Table;
 class EvaluationCategoryResource extends Resource
 {
     protected static ?string $model = EvaluationCategory::class;
-
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+
+    public static function getNavigationGroup(): ?string
+    {
+        return 'Master Data';
+    }
+
+    public static function getNavigationLabel(): string
+    {
+        return 'Kategori Penilaian';
+    }
+
+    public static function getNavigationSort(): ?int
+    {
+        return 2;
+    }
 
     public static function form(Schema $schema): Schema
     {
@@ -32,17 +45,15 @@ class EvaluationCategoryResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-            //
-        ];
+        return [];
     }
 
     public static function getPages(): array
     {
         return [
-            'index' => ListEvaluationCategories::route('/'),
+            'index'  => ListEvaluationCategories::route('/'),
             'create' => CreateEvaluationCategory::route('/create'),
-            'edit' => EditEvaluationCategory::route('/{record}/edit'),
+            'edit'   => EditEvaluationCategory::route('/{record}/edit'),
         ];
     }
 }
