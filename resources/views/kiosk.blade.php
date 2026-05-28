@@ -79,139 +79,147 @@
     </div>
 
     <script>
-        const rfidInput = document.getElementById('rfid_input');
-        const standbyScreen = document.getElementById('standby_screen');
-        const resultScreen = document.getElementById('result_screen');
-        const errorNotif = document.getElementById('error_notif');
+    const rfidInput = document.getElementById('rfid_input');
+    const standbyScreen = document.getElementById('standby_screen');
+    const resultScreen = document.getElementById('result_screen');
+    const errorNotif = document.getElementById('error_notif');
 
-        let isProcessing = false; // Mencegah tap beruntun saat pop-up masih muncul
+    let isProcessing = false;
+    let typingTimer = null;
+    const DONE_TYPING_INTERVAL = 300; // ms jeda setelah ketik terakhir (scanner sangat cepat)
 
-        // 1. UPDATE JAM & TANGGAL DIGITAL SECARA REALTIME
-        function updateClock() {
-            const now = new Date();
-            const optionsDate = { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' };
-            
-            document.getElementById('clock').innerText = now.toLocaleTimeString('id-ID', { hour12: false });
-            document.getElementById('date').innerText = now.toLocaleDateString('id-ID', optionsDate);
-        }
-        setInterval(updateClock, 1000);
-        updateClock();
+    // 1. UPDATE JAM & TANGGAL
+    function updateClock() {
+        const now = new Date();
+        const optionsDate = { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' };
+        document.getElementById('clock').innerText = now.toLocaleTimeString('id-ID', { hour12: false });
+        document.getElementById('date').innerText = now.toLocaleDateString('id-ID', optionsDate);
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
 
-        // 2. KUNCI FOCUS INPUT (Agar kalau tidak sengaja klik di luar, fokus balik ke input)
-        document.addEventListener('click', () => {
-            if(!isProcessing) rfidInput.focus();
-        });
-        setInterval(() => {
-            if(!isProcessing && document.activeElement !== rfidInput) rfidInput.focus();
-        }, 2000);
+    // 2. KUNCI FOCUS INPUT
+    document.addEventListener('click', () => {
+        if (!isProcessing) rfidInput.focus();
+    });
+    setInterval(() => {
+        if (!isProcessing && document.activeElement !== rfidInput) rfidInput.focus();
+    }, 2000);
 
-        // 3. TANGKAP INPUT DARI SCANNER / KEYBOARD (Deteksi tombol Enter)
-        rfidInput.addEventListener('keypress', function (e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                const scannedValue = this.value.trim();
-                
-                if(scannedValue !== '' && !isProcessing) {
-                    processTap(scannedValue);
-                }
-                
-                this.value = ''; // Kosongkan inputan langsung setelah ditekan enter
+    // 3. DETEKSI INPUT — AUTO SUBMIT setelah jeda 300ms ATAU tekan Enter
+    rfidInput.addEventListener('keydown', function (e) {
+        // Tetap support Enter manual
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            clearTimeout(typingTimer);
+            const val = this.value.trim();
+            if (val !== '' && !isProcessing) {
+                processTap(val);
+                this.value = '';
             }
-        });
-
-        // 4. KIRIM DATA KE BACKEND MENGGUNAKAN AJAX (Fetch API)
-        async function processTap(rfidId) {
-            isProcessing = true; // Kunci sistem
-            rfidInput.blur(); // Hilangkan fokus sebentar
-
-            try {
-                const response = await fetch("{{ route('kiosk.tap') }}", {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                    },
-                    body: JSON.stringify({ rfid_id: rfidId })
-                });
-
-                const result = await response.json();
-
-                if (result.success) {
-                    showProfile(result.data);
-                } else {
-                    showError(result.message);
-                }
-            } catch (error) {
-                showError("Gagal terhubung ke server!");
-                resetSystem();
-            }
+            return;
         }
 
-        // 5. TAMPILKAN POP-UP PROFIL PEGAWAI
-        function showProfile(data) {
-            // Isi Data ke elemen HTML
-            document.getElementById('res_nama').innerText = data.nama;
-            document.getElementById('res_nip').innerText = "NIP: " + data.nip;
-            document.getElementById('res_jam').innerText = data.waktu;
-            
-            const statusBox = document.getElementById('res_status_box');
-            statusBox.innerText = data.status;
+        // Reset timer setiap ada keydown
+        clearTimeout(typingTimer);
+    });
 
-            // Reset warna bawaan Tailwind
-            statusBox.className = "py-4 px-6 rounded-2xl text-white text-2xl font-black tracking-widest uppercase shadow-lg transform transition-all duration-300 ";
-            
-            // Set warna baru berdasarkan status
-            if (data.status === 'TEPAT WAKTU') {
-                statusBox.classList.add('bg-emerald-500', 'shadow-emerald-500/40');
-            } else if (data.status === 'TERLAMBAT') {
-                statusBox.classList.add('bg-rose-500', 'shadow-rose-500/40');
-            } else {
-                statusBox.classList.add('bg-indigo-500', 'shadow-indigo-500/40'); // Untuk absen pulang
-            }
+    rfidInput.addEventListener('keyup', function (e) {
+        if (e.key === 'Enter') return;
 
-            // Jalankan Animasi Pergantian Layar
-            standbyScreen.classList.remove('opacity-100', 'scale-100');
-            standbyScreen.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
-            
-            setTimeout(() => {
-                resultScreen.classList.remove('hidden');
-                // Beri jeda sangat kecil agar CSS transition sempat mendeteksi perubahan state
-                setTimeout(() => {
-                    resultScreen.classList.add('fade-enter-active');
-                }, 10);
-            }, 300);
+        clearTimeout(typingTimer);
+        const val = this.value.trim();
 
-            // Kembali ke layar jam setelah 4 detik
-            setTimeout(() => {
-                resetSystem();
-            }, 4000);
-        }
-
-        // 6. TAMPILKAN NOTIFIKASI ERROR JIKA KARTU SALAH
-        function showError(msg) {
-            errorNotif.innerText = msg;
-            errorNotif.classList.remove('hidden');
-            setTimeout(() => {
-                errorNotif.classList.add('hidden');
-                resetSystem();
-            }, 3000);
-        }
-
-        // 7. KEMBALIKAN SISTEM KE POSISI SIAP SCAN
-        function resetSystem() {
-            resultScreen.classList.remove('fade-enter-active');
-            
-            setTimeout(() => {
-                resultScreen.classList.add('hidden');
-                
-                standbyScreen.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
-                standbyScreen.classList.add('opacity-100', 'scale-100');
-                
-                isProcessing = false;
+        if (val !== '' && !isProcessing) {
+            // Auto submit setelah 300ms tidak ada ketikan baru
+            typingTimer = setTimeout(() => {
+                processTap(val);
                 rfidInput.value = '';
-                rfidInput.focus();
-            }, 500);
+            }, DONE_TYPING_INTERVAL);
         }
-    </script>
+    });
+
+    // 4. KIRIM DATA KE BACKEND
+    async function processTap(rfidId) {
+        isProcessing = true;
+        rfidInput.blur();
+
+        try {
+            const response = await fetch("{{ route('kiosk.tap') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({ rfid_id: rfidId })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                showProfile(result.data);
+            } else {
+                showError(result.message);
+            }
+        } catch (error) {
+            showError("Gagal terhubung ke server!");
+            resetSystem();
+        }
+    }
+
+    // 5. TAMPILKAN PROFIL PEGAWAI
+    function showProfile(data) {
+        document.getElementById('res_nama').innerText = data.nama;
+        document.getElementById('res_nip').innerText = "NIP: " + data.nip;
+        document.getElementById('res_jam').innerText = data.waktu;
+
+        const statusBox = document.getElementById('res_status_box');
+        statusBox.innerText = data.status;
+        statusBox.className = "py-4 px-6 rounded-2xl text-white text-2xl font-black tracking-widest uppercase shadow-lg transform transition-all duration-300 ";
+
+        if (data.status === 'TEPAT WAKTU') {
+            statusBox.classList.add('bg-emerald-500', 'shadow-emerald-500/40');
+        } else if (data.status === 'TERLAMBAT') {
+            statusBox.classList.add('bg-rose-500', 'shadow-rose-500/40');
+        } else {
+            statusBox.classList.add('bg-indigo-500', 'shadow-indigo-500/40');
+        }
+
+        standbyScreen.classList.remove('opacity-100', 'scale-100');
+        standbyScreen.classList.add('opacity-0', 'scale-95', 'pointer-events-none');
+
+        setTimeout(() => {
+            resultScreen.classList.remove('hidden');
+            setTimeout(() => {
+                resultScreen.classList.add('fade-enter-active');
+            }, 10);
+        }, 300);
+
+        setTimeout(() => resetSystem(), 4000);
+    }
+
+    // 6. TAMPILKAN ERROR
+    function showError(msg) {
+        errorNotif.innerText = msg;
+        errorNotif.classList.remove('hidden');
+        setTimeout(() => {
+            errorNotif.classList.add('hidden');
+            resetSystem();
+        }, 3000);
+    }
+
+    // 7. RESET SISTEM
+    function resetSystem() {
+        resultScreen.classList.remove('fade-enter-active');
+        setTimeout(() => {
+            resultScreen.classList.add('hidden');
+            standbyScreen.classList.remove('opacity-0', 'scale-95', 'pointer-events-none');
+            standbyScreen.classList.add('opacity-100', 'scale-100');
+            isProcessing = false;
+            rfidInput.value = '';
+            rfidInput.focus();
+        }, 500);
+    }
+</script>
 </body>
 </html>

@@ -40,7 +40,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $emp3 = Employee::create([
-            'rfid_id' => '5544332211',
+            'rfid_id' => '5544332210',
             'nama' => 'Budi Santoso',
             'nip' => 'EMP-003',
             'departemen' => 'Operations',
