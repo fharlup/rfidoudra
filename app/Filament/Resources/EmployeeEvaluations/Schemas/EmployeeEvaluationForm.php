@@ -31,8 +31,8 @@ class EmployeeEvaluationForm
                     ->maxValue(5)
                     ->required(),
                 TextInput::make('periode')
-                    ->label('Periode (YYYY-MM)')
-                    ->placeholder('2026-05')
+                    ->label('Periode')
+                    ->type('month') // Memunculkan native month picker browser
                     ->required(),
                 Textarea::make('keterangan')
                     ->label('Keterangan')
